@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ヌルポコ風 命名ゲーム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+Antique:wght@400;500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --parchment: #f1e4c6;
+    --parchment-dark: #d9c498;
+    --ink: #2b1d10;
+    --ink-soft: #4a3621;
+    --crimson: #8b1a1a;
+    --crimson-light: #c0392b;
+    --azure: #1e3a5f;
+    --azure-light: #2c5282;
+    --gold: #b8860b;
+    --gold-light: #d4a017;
+    --shadow: rgba(43, 29, 16, 0.25);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    overscroll-behavior: none;
+  }
+
+  body {
+    font-family: 'Zen Kaku Gothic Antique', 'Inter', -apple-system, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    background: #f5f0e3;
+    overflow-x: hidden;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* === 共通レイアウト === */
+  #app {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 18px 16px 40px;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  .scene { display: none; animation: fadeIn 0.5s ease both; }
+  .scene.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === タイトル === */
+  .title-decor {
+    text-align: center;
+    margin: 8px 0 4px;
+  }
+  .title-decor .ornament {
+    color: var(--gold);
+    font-size: 14px;
+    letter-spacing: 0.6em;
+    margin-bottom: 4px;
+    opacity: 0.8;
+  }
+  .title-decor h1 {
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-size: clamp(28px, 7vw, 36px);
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .title-decor .sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+
+  /* === スタート画面 === */
+  #scene-start.active {
+    text-align: center;
+    min-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 48px;
+  }
+  #scene-start h1 {
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-weight: 900;
+    font-size: clamp(56px, 15vw, 80px);
+    color: #1a1208;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    margin: 0;
+  }
+
+  /* === スタートボタン === */
+  .btn-start {
+    display: inline-block;
+    background: #1a1208;
+    color: #faf6ec;
+    border: none;
+    padding: 18px 64px;
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(43, 29, 16, 0.25);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-start:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 8px rgba(43, 29, 16, 0.2);
+  }
+
+  /* === ゲーム画面 === */
+  .panel {
+    background: rgba(255, 252, 240, 0.55);
+    border: 1px solid rgba(184, 134, 11, 0.3);
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(43, 29, 16, 0.08);
+  }
+  .panel-title {
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink);
+    letter-spacing: 0.15em;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(43, 29, 16, 0.12);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title .hint {
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-size: 11px;
+    color: var(--ink-soft);
+    letter-spacing: 0.05em;
+    margin-left: auto;
+    font-weight: 400;
+    opacity: 0.7;
+  }
+
+  /* === お題リスト === */
+  .themes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .theme-item {
+    background: rgba(255, 252, 240, 0.85);
+    border: 1.5px solid rgba(74, 54, 33, 0.25);
+    padding: 14px 16px;
+    border-radius: 4px;
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-weight: 500;
+    font-size: 19px;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .theme-item .num {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    min-width: 24px;
+    flex-shrink: 0;
+  }
+  .theme-item .text {
+    flex: 1;
+    color: var(--ink);
+  }
+  .theme-item .mark {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .mark.correct {
+    color: var(--crimson);
+    font-size: 36px;
+    line-height: 1;
+    font-weight: bold;
+  }
+  .mark.wrong {
+    color: var(--azure);
+    font-size: 30px;
+    line-height: 1;
+    font-weight: bold;
+  }
+  /* 塗りつぶしは統一、枠の色だけ変える */
+  .theme-item.correct {
+    border-color: var(--crimson);
+    border-width: 2px;
+  }
+  .theme-item.wrong {
+    border-color: var(--azure);
+    border-width: 2px;
+  }
+
+  /* === ワードカード === */
+  .words {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .word-card {
+    aspect-ratio: 4 / 5;
+    background:
+      linear-gradient(135deg, #fbf3df 0%, #f1e4c6 100%);
+    border: 1.5px solid var(--ink-soft);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    box-shadow:
+      0 2px 4px var(--shadow),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+      inset 0 0 24px rgba(184, 134, 11, 0.08);
+    transition: all 0.18s ease;
+    user-select: none;
+    overflow: hidden;
+  }
+  .word-card::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(184, 134, 11, 0.35);
+    border-radius: 3px;
+    pointer-events: none;
+  }
+  .word-card .ch {
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-weight: 500;
+    font-size: clamp(18px, 5.2vw, 24px);
+    color: var(--ink);
+    letter-spacing: 0;
+    z-index: 1;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  /* 3文字ワード（「ヴァル」など）は少し小さく */
+  .word-card.len-lg .ch {
+    font-size: clamp(14px, 4vw, 19px);
+    letter-spacing: -0.02em;
+  }
+  /* 4文字ワード（「フリード」「ナイト」など）はもっと小さく */
+  .word-card.len-xl .ch {
+    font-size: clamp(12px, 3.4vw, 16px);
+    letter-spacing: -0.04em;
+  }
+  .word-card .order {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    font-family: 'Inter', sans-serif;
+    background: var(--crimson);
+    color: var(--parchment);
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    z-index: 2;
+  }
+  .word-card.selected {
+    background: linear-gradient(135deg, #2c1810 0%, #1a0e08 100%);
+    border-color: var(--gold);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px var(--shadow);
+  }
+  .word-card.selected::before {
+    border-color: rgba(212, 160, 23, 0.6);
+  }
+  .word-card.selected .ch {
+    color: var(--gold-light);
+    text-shadow: 0 0 8px rgba(212, 160, 23, 0.5);
+  }
+  .word-card:active {
+    transform: scale(0.97);
+  }
+
+  /* === 名前プレビュー === */
+  .name-preview {
+    background: rgba(43, 29, 16, 0.92);
+    color: var(--parchment);
+    border-radius: 6px;
+    padding: 18px 16px;
+    text-align: center;
+    margin-bottom: 16px;
+    border: 1px solid var(--gold);
+    box-shadow: 0 4px 12px var(--shadow);
+    position: relative;
+  }
+  .name-preview .label {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.4em;
+    color: var(--gold-light);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .name-preview .name {
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-size: clamp(26px, 7vw, 34px);
+    letter-spacing: 0.05em;
+    min-height: 1.2em;
+    word-break: break-all;
+    line-height: 1.3;
+  }
+  .name-preview .name.empty {
+    color: rgba(241, 228, 198, 0.4);
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+  }
+
+  /* === ボタン === */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .btn {
+    flex: 1;
+    padding: 14px 20px;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary {
+    background: #1a1208;
+    color: #faf6ec;
+    box-shadow: 0 3px 8px rgba(43, 29, 16, 0.2);
+  }
+  .btn-primary:disabled {
+    background: #c5beb0;
+    color: #fff;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--ink);
+    border: 1.5px solid rgba(43, 29, 16, 0.3);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    border: 1px solid rgba(74, 54, 33, 0.4);
+  }
+
+  /* === スクショ画面 === */
+  #scene-screenshot {
+    padding: 20px 16px 32px;
+  }
+  /* name-displayは汎用化（スクショ画面と正解発表画面で共通利用） */
+  .name-display {
+    background: linear-gradient(180deg, rgba(43, 29, 16, 0.95) 0%, rgba(26, 14, 8, 0.98) 100%);
+    color: var(--parchment);
+    padding: 36px 20px;
+    border-radius: 8px;
+    text-align: center;
+    margin-bottom: 24px;
+    border: 2px solid var(--gold);
+    box-shadow:
+      0 6px 20px var(--shadow),
+      inset 0 0 0 1px rgba(212, 160, 23, 0.3),
+      inset 0 0 60px rgba(212, 160, 23, 0.08);
+    position: relative;
+  }
+  .name-display::before,
+  .name-display::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .name-display::before { top: 12px; }
+  .name-display::after  { bottom: 12px; }
+  .name-display .label {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.5em;
+    color: var(--gold-light);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+  .name-display .name {
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-weight: 700;
+    font-size: clamp(32px, 9vw, 44px);
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    word-break: break-all;
+  }
+  #scene-screenshot .question {
+    text-align: center;
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-weight: 500;
+    font-size: 16px;
+    color: var(--ink-soft);
+    margin-bottom: 16px;
+    letter-spacing: 0.15em;
+  }
+  #scene-screenshot .themes {
+    margin-bottom: 24px;
+  }
+  #scene-screenshot .theme-item {
+    padding: 16px 18px;
+    font-size: 17px;
+  }
+  #scene-screenshot .theme-item .num {
+    font-size: 13px;
+    min-width: 32px;
+  }
+  /* スクショ画面のボタン群（スクショには写るが下部に控えめに） */
+  .btn-reveal-fixed {
+    width: 100%;
+    margin-top: 24px;
+    padding: 16px 20px;
+    font-size: 17px;
+  }
+  .btn-ghost-back {
+    display: block;
+    margin: 14px auto 0;
+    padding: 8px 18px;
+    background: transparent;
+    border: 1px solid rgba(74, 54, 33, 0.3);
+    color: var(--ink-soft);
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    border-radius: 4px;
+    cursor: pointer;
+    opacity: 0.7;
+  }
+  .btn-ghost-back:active { transform: translateY(1px); }
+
+  /* === 正解発表画面 === */
+  #scene-reveal {
+    padding: 16px 16px 24px;
+  }
+  .name-display-compact {
+    padding: 22px 18px !important;
+    margin-bottom: 14px !important;
+  }
+  .name-display-compact .label {
+    font-size: 10px !important;
+    margin-bottom: 8px !important;
+  }
+  .name-display-compact .name {
+    font-size: clamp(26px, 7vw, 34px) !important;
+  }
+  .reveal-result-label {
+    text-align: center;
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--ink);
+    margin-bottom: 12px;
+    letter-spacing: 0.2em;
+  }
+  /* 正解発表画面のお題は少しコンパクトに */
+  #scene-reveal .theme-item {
+    padding: 11px 14px;
+    font-size: 16px;
+    gap: 10px;
+  }
+  #scene-reveal .theme-item .num {
+    font-size: 11px;
+    min-width: 22px;
+  }
+  #scene-reveal .theme-item .mark {
+    width: 26px;
+    height: 26px;
+  }
+  #scene-reveal .mark.correct {
+    font-size: 30px;
+  }
+  #scene-reveal .mark.wrong {
+    font-size: 24px;
+  }
+  /* 使用された文字札セクション */
+  .reveal-words-section {
+    margin-top: 16px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    background: rgba(255, 252, 240, 0.55);
+    border: 1px solid rgba(184, 134, 11, 0.3);
+    border-radius: 6px;
+  }
+  .reveal-words-title {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    text-align: center;
+    opacity: 0.8;
+  }
+  .reveal-words {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+  }
+  .reveal-word-card {
+    aspect-ratio: 4 / 5;
+    background: linear-gradient(135deg, #fbf3df 0%, #f1e4c6 100%);
+    border: 1px solid var(--ink-soft);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.5);
+  }
+  .reveal-word-card .ch {
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-size: clamp(10px, 3vw, 14px);
+    color: var(--ink);
+  }
+  .reveal-word-card.len-lg .ch {
+    font-size: clamp(8px, 2.4vw, 11px);
+    letter-spacing: -0.02em;
+  }
+  .reveal-word-card.len-xl .ch {
+    font-size: clamp(7px, 2vw, 10px);
+    letter-spacing: -0.04em;
+  }
+  .reveal-word-card.used {
+    background: linear-gradient(135deg, #2c1810 0%, #1a0e08 100%);
+    border-color: var(--gold);
+  }
+  .reveal-word-card.used .ch {
+    color: var(--gold-light);
+  }
+  .reveal-word-card .order {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    background: var(--crimson);
+    color: var(--parchment);
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+  }
+  .btn-retry-bottom {
+    width: 100%;
+    margin-top: 8px;
+    padding: 14px 20px;
+    font-size: 16px;
+  }
+
+  /* === 装飾用境界線 === */
+  .divider {
+    text-align: center;
+    color: var(--gold);
+    margin: 16px 0;
+    font-size: 12px;
+    letter-spacing: 0.5em;
+    opacity: 0.6;
+  }
+
+  /* === スマホ最適化 === */
+  @media (max-width: 380px) {
+    .word-card .ch { font-size: 24px; }
+    .theme-item { font-size: 14px; padding: 10px 12px; }
+    #scene-screenshot .theme-item { font-size: 15px; padding: 14px 14px; }
+    .btn { font-size: 14px; padding: 12px 14px; letter-spacing: 0.15em; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- === スタート画面 === -->
+  <section id="scene-start" class="scene active">
+    <h1>命名の儀</h1>
+    <button class="btn-start" id="btn-start">はじめる</button>
+  </section>
+
+  <!-- === ゲーム画面（出題者用） === -->
+  <section id="scene-game" class="scene">
+    <div class="panel">
+      <div class="panel-title">
+        お題
+        <span class="hint">○が正解 ／ ×が不正解</span>
+      </div>
+      <div class="themes" id="game-themes"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        文字札
+        <span class="hint">タップで選択</span>
+      </div>
+      <div class="words" id="game-words"></div>
+    </div>
+
+    <div class="name-preview">
+      <div class="label">Naming</div>
+      <div class="name empty" id="preview-name">— 文字札を選んでください —</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="btn-clear">取消</button>
+      <button class="btn btn-primary" id="btn-decide" disabled>決定</button>
+    </div>
+  </section>
+
+  <!-- === スクショ画面（回答者に見せる） === -->
+  <section id="scene-screenshot" class="scene">
+    <div class="name-display">
+      <div class="label">Naming</div>
+      <div class="name" id="screenshot-name"></div>
+    </div>
+
+    <div class="question">どれの名前でしょう？</div>
+
+    <div class="themes" id="screenshot-themes"></div>
+
+    <button class="btn btn-primary btn-reveal-fixed" id="btn-reveal">正解発表</button>
+    <button class="btn-ghost-back" id="btn-back" title="文字札選びに戻る">↺ 選び直す</button>
+  </section>
+
+  <!-- === 正解発表画面 === -->
+  <section id="scene-reveal" class="scene">
+    <div class="name-display name-display-compact">
+      <div class="label">Naming</div>
+      <div class="name" id="reveal-name"></div>
+    </div>
+
+    <div class="reveal-result-label">正解発表</div>
+
+    <div class="themes" id="reveal-themes"></div>
+
+    <div class="reveal-words-section">
+      <div class="reveal-words-title">使用された文字札</div>
+      <div class="reveal-words" id="reveal-words"></div>
+    </div>
+
+    <button class="btn btn-primary btn-retry-bottom" id="btn-retry">もう一度</button>
+  </section>
+
+</div>
+
+<script>
+// ヌルポコ ゲームデータ
+// 「文字数」は日本語の音節数で分類（拗音「シャ」「リュ」等は1音=1文字扱い）
+
+// === 1音ワード（必ず2枚以上出るようにする） ===
+const ONE_CHAR_WORDS = [
+  // 通常の単音
+  "ン", "ル", "ラ", "リ", "レ", "ロ",
+  "ナ", "ノ",
+  "サ", "シ", "ス", "セ", "ソ",
+  "タ", "ト",
+  "ダ", "ド",
+  "バ", "ビ", "ブ", "ボ",
+  "パ", "ピ", "プ", "ポ",
+  "ミ",
+  "ガ", "ギ", "グ", "ゴ",
+  "ザ", "ジ", "ゾ",
+  "カ", "キ", "ク", "ケ", "コ",
+  "ア", "イ", "エ", "オ",
+  "ハ", "ヒ", "フ", "ヘ", "ホ",
+  // 特殊記号（名前の区切り・伸ばし棒）
+  "ー", "・",
+  // 拗音（日本語1音なので1文字扱い）
+  "シャ", "シュ", "ショ",
+  "ジャ", "ジュ", "ジョ",
+  "チャ",
+  "リュ", "リョ",
+  "キャ", "キュ",
+  "ファ", "フィ", "フェ", "フォ",
+  "ヴァ", "ヴィ", "ヴェ", "ヴォ",
+  "ティ", "ディ", "トゥ",
+  // 長音つき（1音＋伸ばし棒、見た目は2文字だが1音感）
+  "ドー", "ロー", "ノー", "ゴー", "ボー",
+  "ダー", "ザー", "ガー", "バー", "マー",
+  "ジー", "ビー", "リー", "シー",
+  "ルー", "クー",
+];
+
+// === 2音ワード（標準） ===
+const TWO_CHAR_WORDS = [
+  // 〜ル系（西洋名語尾で超頻出）
+  "アル", "イル", "ウル", "エル", "オル",
+  "ガル", "ギル", "グル", "ゴル",
+  "バル", "ブル", "ベル", "ボル",
+  "ダル", "ドル",
+  "セル",
+  "テル", "トル",
+  "メル",
+  "ネル",
+  "ヘル",
+  "ケル",
+  "ペル", "ポル",
+  "ジル", "ゼル", "ゾル",
+
+  // 〜ン系（西洋名語尾で超頻出）
+  "アン", "イン", "エン", "オン",
+  "ラン", "リン", "ルン", "レン", "ロン",
+  "サン", "シン", "セン", "ソン",
+  "テン", "トン", "ダン", "デン", "ドン",
+  "マン", "メン", "モン",
+  "ガン", "ゲン", "ゴン",
+  "ジン", "ザン",
+  "バン", "ベン", "ボン",
+  "パン", "ペン", "ポン",
+  "カン", "ケン", "コン",
+  "ハン", "ホン",
+
+  // 〜ス系
+  "アス", "イス", "ウス", "エス", "オス",
+  "バス", "ベス", "ボス",
+  "ロス", "ラス", "リス",
+  "ガス",
+
+  // 〜ド系
+  "イド", "エド",
+  "ンド",
+
+  // 〜ク・〜グ・〜ング系
+  "アク", "イク", "オク",
+  "オグ",
+  "ング",
+
+  // 〜フ系
+  "エフ", "イフ",
+
+  // ン〜系
+  "ンガ", "ンダ", "ンバ", "ント", "ンス",
+
+  // ー〜系（伸ばし棒で始まる、語尾感のある音）
+  "ート", "ーン", "ーク", "ーム", "ール",
+  "ース", "ーレ", "ーラ", "ーリ", "ーロ",
+
+  // 西洋風2音
+  "クロ", "クル", "クラ", "クリ",
+  "グラ", "グリ", "グレ",
+  "ブラ", "ブリ",
+  "プラ", "プリ", "プル",
+  "トラ", "トリ",
+  "ドラ", "ドリ",
+  "フラ", "フリ", "フル",
+  "シル",
+  "ザイ", "ジオ",
+  "ザク", "ザス",
+  "ライ", "レイ", "ロイ", "ルイ",
+  "セイ", "ベイ",
+];
+
+// === 3音ワード（必ず1枚は出るようにする） ===
+const THREE_CHAR_WORDS = [
+  "ヴァル", "ヴェル", "ヴォル",
+  "ヴァン", "ヴィン",
+  "シャル", "シェル", "シュル",
+  "フェル", "フォル",
+  "フリード", "フォン",
+  "シュー", "ンバー",
+  "グラン", "グラム",
+  "ブラン",
+  "ティア", "ティス", "ティオ",
+  "ディア", "ディス",
+  "ナイト", "ライト",
+  "ローレ", "ルーン", "ルード",
+  "ガロン", "ガリア",
+  "ドラゴ", "ドール",
+  "ダーク",
+  "ロード", "ロイヤ",
+  "アルフ", "アスト",
+  "ミスト", "メルト",
+  "クライ",
+  "シャイ", "シャド",
+  "ベルト", "ベルク",
+  "ジーク",
+];
+
+// 全ワードを統合（参照用）
+const WORDS = [...new Set([...ONE_CHAR_WORDS, ...TWO_CHAR_WORDS, ...THREE_CHAR_WORDS])];
+
+// お題候補（ファンタジーテーマ）
+const THEMES = [
+  "主人公", "主人公の幼なじみ", "主人公が生まれた村", "主人公の伝説の剣", "主人公の愛馬",
+  "主人公のライバル", "主人公の母", "主人公の父", "主人公の妹", "相棒の妖精",
+  "最初のザコ敵", "故郷を焼いた悪党", "魔王の居城", "魔王に媚びる側近", "魔王のわがままな娘",
+  "暗黒騎士団長", "悪の軍の参謀", "名前を呼んではいけない悪魔", "古の悪魔", "暗黒の塔",
+  "復活した邪神", "炎を操る四天王", "氷を操る四天王", "雷を操る四天王", "樹木を操る四天王",
+  "悪の組織の紅一点", "美しき女戦士", "歴戦の老剣士", "信仰の厚い僧侶", "弓使いのエルフ",
+  "斧使いのドワーフ", "陽気な吟遊詩人", "口の悪い盗賊", "泣き虫な女ヒーラー", "ツンデレ魔法使い",
+  "仮面の旅人", "口数の少ない暗殺者", "獣人の格闘家", "金髪のちゃらけた傭兵", "すぐに大砲をぶっ放す海賊",
+  "始まりの村", "港町の酒場", "砂漠のオアシス都市", "天空の城", "聖なる町",
+  "賢者の塔がある町", "エルフの集落", "ドワーフの坑道都市", "魔法学園都市", "雪に閉ざされた村",
+  "火山の麓の温泉町", "霧に包まれた町", "竜が眠る峡谷", "迷宮前の宿場町", "海底に眠る古代都市",
+  "地下王国", "巨大樹の上の村", "海賊たちが集まる入江町", "すべてを焼き尽くす魔法", "レベル1の回復呪文",
+  "全てを凍らせる魔法", "雷を落とす魔法", "最強の蘇生呪文", "究極魔法", "禁じられた召喚魔法",
+  "時を止める魔法", "瞬間移動の魔法", "聖なる魔法", "暗黒魔法", "敵全体を眠らせる呪文",
+  "チーム全体の攻撃を上げる魔法", "チームの防御を上げる魔法", "重力魔法", "魔王にトドメを刺した必殺技", "すべての動物を手懐ける魔法",
+  "主人公しか抜けない聖剣", "悪魔を封じた剣", "聖なる盾", "炎と氷の双剣", "炎を纏う大剣",
+  "氷の長槍", "猛毒の短剣", "竜の鱗の鎧", "透明マント", "風の力で加速するブーツ",
+  "未来を視る賢者のメガネ", "最高級の回復ポーション", "死者を蘇生する羽", "すべての病が治る万能薬", "宝の在処が書かれた古代の巻物",
+  "魔法の鍵", "狂気を呼ぶ禁断の書", "全ての真実が記された本", "創造神", "破壊神",
+  "全知全能の神", "死神", "豊穣の女神", "狩猟の神", "全てを知るフクロウ",
+  "神の使いの白き獅子", "森の番人の大樹", "物理無効の悪霊", "使い魔の巨大コウモリ", "何度も蘇る骨の戦士",
+  "亡霊騎士", "氷の魔獣", "漆黒の巨大竜", "三つ首の魔獣", "千年生きた大蛇",
+  "雷の獣", "巨大な水竜", "目が合うと石になる魔物", "硬い甲虫の魔物", "呪われた人形",
+  "禁書から這い出た怪物", "幽閉された王女", "賢明なる老王", "悪賢い宰相", "悪徳大司教",
+  "魔法学院の学長", "ギルドの受付嬢", "王宮の道化師", "不老不死の魔導師", "凄腕の剣豪",
+  "天才魔術師", "盲目の予言者", "怪しげな占い師", "怪しい薬売り", "鍛冶屋の頑固親父",
+  "武器屋の店主", "道具屋の少年", "酒場の女主人", "宿屋の看板娘", "孤児院の修道女",
+  "戦場帰りの傭兵", "腕利きの賞金稼ぎ", "孤独な狩人", "森に住む老婆", "禁忌を研究する博士",
+  "異国から来た謎の老師", "城の最深部", "古代遺跡の祭壇", "主人公が最初に訪れる試練の塔", "賢者の隠れ家",
+  "封印の洞窟", "竜の巣", "迷いの森", "氷の宮殿", "溶岩の洞窟",
+  "砂漠のオアシス", "禁忌の図書館", "賢者の石", "神の金属", "古竜の心臓",
+  "竜の血で鍛えた黒鉄", "預言の書", "封印を解く鍵", "神々の遺産", "選ばれし者の紋章",
+  "命を吸う宝玉", "妖精の涙の結晶", "失われた古代の言語", "王家の証", "魔力を増幅する触媒",
+  "最強の吸血鬼", "竜と契約した少年", "永遠の若さを保つ女王", "未来から来た騎士", "獣に変えられた王子",
+  "氷漬けの古の英雄", "喋る鎧", "影だけの暗殺者", "二つの人格を持つ少女", "一撃必殺の剣技",
+  "時間を巻き戻す秘術", "魔法を無効化する技", "万物を斬る太刀筋", "神速の抜刀術", "無数の斬撃を放つ剣技",
+  "魔を払う祈祷", "敵の動きを止める呪い", "悪魔を封じる宝玉", "邪悪を射抜く光の弓矢", "命を吸う黒い剣",
+  "真実を映す鏡", "意思を持つ鎧", "口うるさい魔剣", "千の矢を放つ弓", "雷雲を呼ぶ角笛",
+  "無限に水が湧く壺", "白き天馬", "黒い魔馬", "炎を纏う獅子", "氷の狼",
+  "稲妻の鷹", "アドバイスをくれる子竜", "道を教える青い鳥", "森の番人の巨大熊", "島を背負う巨大亀",
+  "全回復する泉", "伝説の主人公が眠る墓", "悪の組織の本拠地", "絶対に開けてはいけない宝箱", "巨大な魔法陣の中心",
+  "対ドラゴン用バリスタ", "悪魔と契約する地下祭壇", "世界が終わる時に鳴る鐘", "始まりの石", "世界のへそ",
+  "天への階段", "清らかな者しか渡れない橋", "経験値を大量に落とすレア敵", "ボス部屋の手前のセーブポイント", "スラム街の闇市",
+  "伝説の海賊王", "記憶を失った戦士", "復讐に燃える元騎士", "滅びた王国の末裔", "地上に落ちた最後の天使",
+  "古代竜の生き残り", "世界を救うと予言された赤子", "本当の勇気を持つ少年", "呪われた血を引く少女", "深海の人魚姫",
+  "雪山の白魔女", "残酷な海の女王", "亡霊となった先代主人公", "片腕の剣聖", "中身が空っぽの鎧戦士",
+  "夜にしか動けない騎士", "封印を守る一族の末裔", "黄金郷の門番", "湖底の番人", "聴く者を洗脳する歌姫",
+  "腹黒い貴族", "思ったことを全部言ってしまう商人", "原初の炎", "終焉の闇", "永久の聖火",
+  "万年氷", "命の霊水", "危機を映す水晶", "死の瘴気", "願いを叶える宝石",
+  "魂が宿る指輪", "覗き込んだ者を石にする鏡", "狂気を呼ぶ王冠", "命を削る首飾り", "絶対に傷つかない盾",
+  "耐火マント", "聖なる槍", "封印を解かれた大斧", "巨大竜を仕留めた伝説の銛"
+];
+
+// 重複削除
+const UNIQUE_ONE_CHAR = [...new Set(ONE_CHAR_WORDS)];
+const UNIQUE_TWO_CHAR = [...new Set(TWO_CHAR_WORDS)];
+const UNIQUE_THREE_CHAR = [...new Set(THREE_CHAR_WORDS)];
+const UNIQUE_WORDS = [...new Set(WORDS)];
+const UNIQUE_THEMES = [...new Set(THEMES)];
+
+// グローバルに公開
+window.NURUPOKO_DATA = {
+  WORDS: UNIQUE_WORDS,
+  ONE_CHAR_WORDS: UNIQUE_ONE_CHAR,
+  TWO_CHAR_WORDS: UNIQUE_TWO_CHAR,
+  THREE_CHAR_WORDS: UNIQUE_THREE_CHAR,
+  THEMES: UNIQUE_THEMES
+};
+
+console.log(`ヌルポコデータ読み込み完了: 1音 ${UNIQUE_ONE_CHAR.length}個 / 2音 ${UNIQUE_TWO_CHAR.length}個 / 3音 ${UNIQUE_THREE_CHAR.length}個 / お題 ${UNIQUE_THEMES.length}個`);
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const { WORDS, ONE_CHAR_WORDS, TWO_CHAR_WORDS, THREE_CHAR_WORDS, THEMES } = window.NURUPOKO_DATA;
+
+  // ===== ユーティリティ =====
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function pickN(arr, n) { return shuffle(arr).slice(0, n); }
+  function show(sceneId) {
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+    document.getElementById(sceneId).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  // ===== 状態 =====
+  // currentRound: { themes:[4], words:[8], correctIdx, wrongIdx, selected:[wordIndices] }
+  let state = null;
+
+  // ===== ワード選定（8枚） =====
+  // 保証：1音ワードを最低2枚、3音ワードを最低1枚、残りを2音ワード中心に
+  function pickWords() {
+    // 1音：2〜3枚（70%で2枚、30%で3枚）
+    const oneCount = Math.random() < 0.3 ? 3 : 2;
+    // 3音：1〜2枚（70%で1枚、30%で2枚）
+    const threeCount = Math.random() < 0.3 ? 2 : 1;
+    // 2音：残り
+    const twoCount = 8 - oneCount - threeCount;
+
+    const ones = pickN(ONE_CHAR_WORDS, oneCount);
+    const threes = pickN(THREE_CHAR_WORDS, threeCount);
+    const twos = pickN(TWO_CHAR_WORDS, twoCount);
+
+    return shuffle([...ones, ...twos, ...threes]);
+  }
+
+  // ===== ゲーム開始 =====
+  function startGame() {
+    const themes = pickN(THEMES, 4);
+    const words = pickWords();
+    // 4つの中から「正解」と「不正解」を1つずつ。残り2つはマーク無し。
+    const indices = shuffle([0, 1, 2, 3]);
+    const correctIdx = indices[0];
+    const wrongIdx = indices[1];
+
+    state = {
+      themes,
+      words,
+      correctIdx,
+      wrongIdx,
+      selected: []  // word indices in selection order
+    };
+
+    renderGameScene();
+    show('scene-game');
+  }
+
+  // ===== ゲーム画面のレンダリング =====
+  function renderGameScene() {
+    // お題
+    const themesEl = document.getElementById('game-themes');
+    themesEl.innerHTML = '';
+    state.themes.forEach((theme, i) => {
+      const item = document.createElement('div');
+      item.className = 'theme-item';
+      let markHTML = '<div class="mark"></div>';
+      if (i === state.correctIdx) {
+        item.classList.add('correct');
+        markHTML = '<div class="mark correct">○</div>';
+      } else if (i === state.wrongIdx) {
+        item.classList.add('wrong');
+        markHTML = '<div class="mark wrong">✕</div>';
+      }
+      item.innerHTML = `
+        <div class="num">${romanNum(i + 1)}</div>
+        <div class="text">${escapeHTML(theme)}</div>
+        ${markHTML}
+      `;
+      themesEl.appendChild(item);
+    });
+
+    // ワード
+    renderWords();
+    updatePreview();
+  }
+
+  function renderWords() {
+    const wordsEl = document.getElementById('game-words');
+    wordsEl.innerHTML = '';
+    state.words.forEach((w, i) => {
+      const card = document.createElement('div');
+      // 文字数によってサイズクラスを付与
+      const lenClass = w.length >= 4 ? ' len-xl' : (w.length === 3 ? ' len-lg' : '');
+      card.className = 'word-card' + lenClass;
+      const order = state.selected.indexOf(i);
+      if (order >= 0) {
+        card.classList.add('selected');
+        card.innerHTML = `<div class="order">${order + 1}</div><div class="ch">${escapeHTML(w)}</div>`;
+      } else {
+        card.innerHTML = `<div class="ch">${escapeHTML(w)}</div>`;
+      }
+      card.addEventListener('click', () => toggleWord(i));
+      wordsEl.appendChild(card);
+    });
+  }
+
+  function toggleWord(idx) {
+    const pos = state.selected.indexOf(idx);
+    if (pos >= 0) {
+      state.selected.splice(pos, 1);
+    } else {
+      state.selected.push(idx);
+    }
+    renderWords();
+    updatePreview();
+  }
+
+  function clearSelection() {
+    state.selected = [];
+    renderWords();
+    updatePreview();
+  }
+
+  function updatePreview() {
+    const previewEl = document.getElementById('preview-name');
+    const decideBtn = document.getElementById('btn-decide');
+    if (state.selected.length === 0) {
+      previewEl.classList.add('empty');
+      previewEl.textContent = '— 文字札を選んでください —';
+      decideBtn.disabled = true;
+    } else {
+      previewEl.classList.remove('empty');
+      previewEl.textContent = state.selected.map(i => state.words[i]).join('');
+      decideBtn.disabled = false;
+    }
+  }
+
+  // ===== 決定 → スクショ画面 =====
+  function decide() {
+    if (state.selected.length === 0) return;
+    const name = state.selected.map(i => state.words[i]).join('');
+    state.finalName = name;
+    document.getElementById('screenshot-name').textContent = name;
+
+    // お題をシャッフルして、マーク無しで表示
+    // 正解発表画面でも同じ並び順を使う
+    state.shuffledThemes = shuffle(state.themes.map((t, idx) => ({ text: t, originalIdx: idx })));
+
+    const themesEl = document.getElementById('screenshot-themes');
+    themesEl.innerHTML = '';
+    state.shuffledThemes.forEach((entry, i) => {
+      const item = document.createElement('div');
+      item.className = 'theme-item';
+      item.innerHTML = `
+        <div class="num">${romanNum(i + 1)}</div>
+        <div class="text">${escapeHTML(entry.text)}</div>
+      `;
+      themesEl.appendChild(item);
+    });
+    show('scene-screenshot');
+  }
+
+  // ===== 正解発表 → 正解発表画面に遷移 =====
+  function reveal() {
+    // 名前表示
+    document.getElementById('reveal-name').textContent = state.finalName;
+
+    // スクショ画面と同じ並び順で、◯×を付与して表示
+    const themesEl = document.getElementById('reveal-themes');
+    themesEl.innerHTML = '';
+    state.shuffledThemes.forEach((entry, i) => {
+      const item = document.createElement('div');
+      item.className = 'theme-item';
+      let markHTML = '<div class="mark"></div>';
+      if (entry.originalIdx === state.correctIdx) {
+        item.classList.add('correct');
+        markHTML = '<div class="mark correct">○</div>';
+      } else if (entry.originalIdx === state.wrongIdx) {
+        item.classList.add('wrong');
+        markHTML = '<div class="mark wrong">✕</div>';
+      }
+      item.innerHTML = `
+        <div class="num">${romanNum(i + 1)}</div>
+        <div class="text">${escapeHTML(entry.text)}</div>
+        ${markHTML}
+      `;
+      themesEl.appendChild(item);
+    });
+
+    // 使用された文字札（8枚すべて、選択されたものは黒く）
+    const wordsEl = document.getElementById('reveal-words');
+    wordsEl.innerHTML = '';
+    state.words.forEach((w, i) => {
+      const card = document.createElement('div');
+      const lenClass = w.length >= 4 ? ' len-xl' : (w.length === 3 ? ' len-lg' : '');
+      card.className = 'reveal-word-card' + lenClass;
+      const order = state.selected.indexOf(i);
+      if (order >= 0) {
+        card.classList.add('used');
+        card.innerHTML = `<div class="order">${order + 1}</div><div class="ch">${escapeHTML(w)}</div>`;
+      } else {
+        card.innerHTML = `<div class="ch">${escapeHTML(w)}</div>`;
+      }
+      wordsEl.appendChild(card);
+    });
+
+    show('scene-reveal');
+  }
+
+  // ===== もう一度（同じスクショ画面から戻り）=====
+  // → ユーザーは正解発表後のゲーム画面で「もう一度」を押す動線にしたいので、
+  //   ゲーム画面に「もう一度」ボタンを追加する形にする
+  function retry() {
+    startGame();
+  }
+
+  // ===== ヘルパー =====
+  function romanNum(n) {
+    return ['Ⅰ','Ⅱ','Ⅲ','Ⅳ'][n - 1] || String(n);
+  }
+  function escapeHTML(s) {
+    return s.replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  // ===== イベント =====
+  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-decide').addEventListener('click', decide);
+  document.getElementById('btn-clear').addEventListener('click', clearSelection);
+  document.getElementById('btn-reveal').addEventListener('click', reveal);
+  document.getElementById('btn-back').addEventListener('click', () => show('scene-game'));
+  document.getElementById('btn-retry').addEventListener('click', retry);
+
+})();
+</script>
+</body>
+</html>
